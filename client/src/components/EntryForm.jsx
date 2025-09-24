@@ -5,14 +5,8 @@ export default function EntryForm({ onCreate }) {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
 
-  // Restore draft
-  useEffect(() => {
-    const saved = localStorage.getItem('draft') || '';
-    setText(saved);
-  }, []);
-  useEffect(() => {
-    localStorage.setItem('draft', text);
-  }, [text]);
+  useEffect(() => { setText(localStorage.getItem('draft') || ''); }, []);
+  useEffect(() => { localStorage.setItem('draft', text); }, [text]);
 
   const MAX = 1000;
   const count = text.length;
@@ -35,51 +29,25 @@ export default function EntryForm({ onCreate }) {
     }
   }
 
-  function onKeyDown(e) {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault();
-      handleSubmit(e);
-    }
-  }
-
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 10 }}>
+    <form className="card" onSubmit={handleSubmit} style={{display:'grid', gap:12}}>
+      <div className="kicker">New entry</div>
       <textarea
-        rows={6}
+        className="input"
+        placeholder="How are you feeling today?"
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={onKeyDown}
-        placeholder="Write your entry…"
-        style={{
-          width: '100%',
-          padding: 12,
-          border: '1px solid #e5e7eb',
-          borderRadius: 10,
-          fontSize: 14,
-          outline: 'none',
-          color: '#0f172a',
-        }}
+        onChange={e=>setText(e.target.value)}
       />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button
-          disabled={!canSubmit}
-          style={{
-            padding: '10px 16px',
-            borderRadius: 10,
-            border: 'none',
-            background: canSubmit ? '#2563eb' : '#94a3b8',
-            color: 'white',
-            cursor: canSubmit ? 'pointer' : 'not-allowed',
-            fontWeight: 600,
-          }}
-        >
-          {loading ? 'Analyzing…' : 'Save Entry'}
+      <div className="row" style={{justifyContent:'space-between'}}>
+        <div className="meta">
+          <span>{count}/{MAX}</span>
+          {tooLong && <span style={{color:'tomato'}}>Too long</span>}
+        </div>
+        <button className="btn" disabled={!canSubmit}>
+          {loading ? 'Saving…' : 'Save entry'}
         </button>
-        <small style={{ marginLeft: 'auto', opacity: tooLong ? 1 : 0.7, color: tooLong ? '#dc2626' : '#64748b' }}>
-          {count}/{MAX} {tooLong ? '— too long' : ''}
-        </small>
       </div>
-      {err && <div style={{ color: 'crimson' }}>{err}</div>}
+      {err && <div style={{ color:'tomato', fontSize:13 }}>{err}</div>}
     </form>
   );
 }

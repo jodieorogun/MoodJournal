@@ -7,19 +7,21 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, accuracy_score
+from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
 
 
 pathFile = Path(__file__).parent
-csvPath = pathFile / '2.5m-reviews-dataset.csv'
+csvPath = pathFile / 'chatDataset3.csv'
 modelPath = pathFile / 'sentiment_model.joblib'
 labelMap = {0: "negative", 1: "neutral", 2: "positive"}
 df = pd.read_csv(csvPath)
 df = df.dropna(subset=["review","score"]).copy()
+
+print(df['score'])
 def clean(s):
     s = str(s)
     s = s.lower()
-    s.replace("n't", " not").replace("'ve", " have").replace("'m", " am")
+    s = s.replace("n't", " not").replace("'ve", " have").replace("'m", " am")
     s = re.sub(r"[^a-z']", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
@@ -48,3 +50,10 @@ print(classification_report(ytest, preds))
 acc = accuracy_score(ytest, preds)
 print(f"Accuracy: {acc:.3f}")   
 
+cm = confusion_matrix(ytest, preds, labels=[0,1,2])
+cmDf = pd.DataFrame(cm, index=["neg","neu","pos"], columns=["neg","neu","pos"])
+print("\nConfusion Matrix:\n", cmDf)
+
+# per-class accuracy (recall) quick view
+perClassAcc = (cm.diagonal() / cm.sum(axis=1).clip(min=1))
+print("\nPer-class recall (neg,neu,pos):", perClassAcc)

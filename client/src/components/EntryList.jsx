@@ -1,11 +1,12 @@
 export default function EntryList({ entries, onDelete }) {
-  if (!entries?.length) {
+  const arr = Array.isArray(entries) ? entries : [];
+  if (!arr.length) {
     return <div style={{ opacity: 0.7, marginTop: 16 }}>No entries yet.</div>;
   }
 
   return (
     <div style={{ marginTop: 24 }}>
-      {entries.map((e) => {
+      {arr.map((e) => {
         const created = new Date(e.createdAt || Date.now()).toLocaleString();
         const color =
           e.sentiment === 'positive' ? '#16a34a' :

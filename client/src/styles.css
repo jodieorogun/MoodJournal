@@ -1,0 +1,148 @@
+:root{
+  --bg: #181737;
+  --panel: #11131a;
+  --panel-2: #0f1117;
+  --text: #e6eaf2;
+  --muted: #98a2b3;
+  --border: #232733;
+  --brand: #7c5cff;
+  --brand-2: #5c7cff;
+  --pos: #16a34a;
+  --neg: #dc2626;
+  --neu: #2d6dc7;
+  --shadow: 0 8px 30px rgba(0,0,0,.25);
+}
+
+/* reset + full-height */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; 
+    background: var(--bg);
+    color: var(--text);}
+
+/* this fills the viewport and centers both ways */
+.viewport {
+  min-height: 100vh;
+  width: 100vw;                  /* <- ensure it occupies full width */
+  display: flex;
+  align-items: center;           /* vertical center */
+  justify-content: center;       /* horizontal center */
+  padding: 24px;
+}
+
+/* the app card */
+.container {
+  width: min(880px, 92vw);
+  margin: 0 auto;                /* <- keep centered if it wraps */
+  /* optional if you want internal scroll instead of page scroll */
+  /* max-height: 90vh; overflow: auto; */
+}
+
+
+.header{
+  display:flex;
+  flex-direction: column;   /* stack title + subtitle */
+  align-items: center;      /* center horizontally */
+  text-align: center;       /* center text itself */
+  gap: 4px;
+  margin-bottom: 18px;
+}
+
+.title {
+  font-size: 28px; font-weight: 700; letter-spacing: .2px;
+}
+.subtle {
+  color: var(--muted); font-size: 12px;
+}
+
+.toolbar {
+  display: flex; gap: 10px; align-items: center; margin: 14px 0 10px;
+}
+
+.card {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  transition: border-color .2s ease, transform .1s ease;
+}
+.card:hover { border-color: #2f3442; }
+
+.input, textarea, select {
+  width: 100%;
+  background: #0e1016;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+textarea { resize: vertical; min-height: 110px; }
+.input:focus, textarea:focus, select:focus {
+  border-color: #3c65cb;
+  box-shadow: 0 0 0 6px rgba(124,92,255,.08);
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--brand), var(--brand-2));
+  color: white; font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(124,92,255,.35);
+  transition: transform .06s ease, box-shadow .15s ease, opacity .15s ease;
+}
+.btn:hover { box-shadow: 0 10px 30px rgba(124,92,255,.45); transform: translateY(-1px); }
+.btn:disabled { opacity: .6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  box-shadow: none;
+}
+.btn-ghost:hover { border-color: #3a4152; }
+
+.meta {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--muted); font-size: 12px;
+}
+
+.item {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #12141c, #0f1219);
+  transition: border-color .2s ease, transform .08s ease;
+}
+.item + .item { margin-top: 12px; }
+.item:hover { border-color: #313648; }
+
+.row { display:flex; align-items:center; gap:10px; }
+.space { height: 16px; }
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px; font-weight: 700;
+  border: 1px solid var(--border);
+  background: #d4b573;
+}
+.badge.pos { color: var(--pos); border-color: rgba(22,163,74,.35); background: rgba(22,163,74,.08); }
+.badge.neg { color: var(--neg); border-color: rgba(220,38,38,.35); background: rgba(220,38,38,.08); }
+.badge.neu { color: var(--neu); border-color: rgba(71,85,105,.35); background: rgba(71,85,105,.08); }
+
+.kicker { color: var(--muted); font-size: 12px; letter-spacing: .3px; text-transform: uppercase; }
+.hr { border: none; height: 1px; background: var(--border); margin: 12px 0; }
+
+
+/* When not centered, cap list height so page can scroll nicely */
+.entries-scroll {
+  max-height: 60vh;
+  overflow: auto;
+  margin-top: 18px;
+}

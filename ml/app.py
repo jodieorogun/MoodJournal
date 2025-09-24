@@ -1,60 +1,54 @@
-import re
-import numpy as np
-import time
+# app.py (Flask)
+import re, time, numpy as np
 from pathlib import Path
 from flask import Flask, request, jsonify
-from fastapi import FastAPI
 from joblib import load
 
 app = Flask(__name__)
 
-path = Path(__file__).parent
-package = load(path / 'sentiment_model.joblib')
-pipe = package["pipe"]
-labelMap = package["labelMap"]
+HERE = Path(__file__).resolve().parent
+PKG = load(HERE / "sentiment_model.joblib")   # adjust path if yours is in models/
+PIPE = PKG["pipe"]
+LABEL_MAP = PKG["labelMap"]                   # <- use your exact key
 
-def clean(s: str):
-    s = str(s)
-    s = s.lower()
-    s.replace("n't", " not").replace("'ve", " have").replace("'m", " am")
-    s = re.sub(r"[^a-z']", " ", s)
+def clean(s: str) -> str:
+    s = str(s).lower()
+    s = s.replace("n't"," not").replace("'ve"," have").replace("'m"," am").replace("'re"," are")
+    s = re.sub(r"[^a-z0-9' ]+", " ", s)      # keep spaces!
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
-
-def predict(text: str):
+def infer(text: str):
     t0 = time.time()
+    x = [clean(text)]
+    proba = PIPE.predict_proba(x)[0]          # [p0, p1, p2]
+    idx = int(np.argmax(proba))
+    label = LABEL_MAP[idx]
+    conf = float(proba[idx])
+    ms = int((time.time() - t0) * 1000)
+    return label, conf, ms
+
+@app.get("/health")
+def health():
+    return jsonify({"ok": True})
+
+@app.post("/analyze")
+def analyze():
     try:
         data = request.get_json(force=True, silent=False)
     except Exception:
-        return jsonify({"error":"Invalid JSON"}), 400
+        return jsonify({"error": "Invalid JSON"}), 400
 
-    if not isinstance(data, dict) or "text" not in data:
-        return jsonify({"error":"Missing 'text'"}), 400
-
-    text = str(data["text"])
-    x = [clean(text)]
-    proba = pipe.predict_proba(x)[0]     
-    idx = int(np.argmax(proba))
-    label = labelMap[idx]
-    conf  = float(proba[idx])
-
-
-    out = {
-        "sentiment": label,
-        "confidence": round(conf, 4),
-        "inferenceMs": int((time.time() - t0) * 1000)
-    }
-    return jsonify(out)
-
-@app.route('/analyze', methods=['POST'])
-def analyze():
-    data = request.get_json(force=True)
-    text = (data.get('text') or '').strip()
+    text = (data.get("text") or "").strip() if isinstance(data, dict) else ""
     if not text:
         return jsonify({"error": "text required"}), 400
-    s, c = predict(text)
-    return jsonify({"sentiment": s, "confidence": c})
 
-if __name__ == '__main__':
-    app.run(port=6001, debug=True)
+    label, conf, ms = infer(text)
+    return jsonify({
+        "sentiment": label,
+        "confidence": round(conf, 4),
+        "inferenceMs": ms
+    })
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=6001, debug=True)
