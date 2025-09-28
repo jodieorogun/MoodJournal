@@ -11,7 +11,7 @@ from sklearn.metrics import classification_report, accuracy_score, confusion_mat
 
 
 pathFile = Path(__file__).parent
-csvPath = pathFile / 'final v1.csv'
+csvPath = pathFile / 'final v2.csv'
 modelPath = pathFile / 'sentiment_model.joblib'
 labelMap = {0: "negative", 1: "neutral", 2: "positive"}
 df = pd.read_csv(csvPath)
