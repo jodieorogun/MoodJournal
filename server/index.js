@@ -1,114 +1,70 @@
-import express from 'express';
-import axios from 'axios';
+// server/index.js
+import express from "express";
+import cors from "cors";
+import axios from "axios";
+import mongoose from "mongoose";
+import dotenv from "dotenv";
+import entriesRouter from "./routes/entries.js";
+
+dotenv.config(); // load .env BEFORE using process.env
 
 const app = express();
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || true, credentials: true }));
+app.use(express.json({ limit: "1mb" }));
 
-// ---------- Config ----------
-const PORT = process.env.PORT || 5001;
-const ML_URL = process.env.ML_URL || 'http://127.0.0.1:6001'; // your Flask service
-const ML_ENDPOINT = '/analyze'; // or '/predict' if that's what your Flask uses
+// --- DEV AUTH STUB (replace later) ---
+const DEV_USER_ID = new mongoose.Types.ObjectId();
+function authMiddleware(req, _res, next) {
+  req.user = { _id: DEV_USER_ID };
+  next();
+}
+
+// --- DB CONNECT ---
+mongoose.set("strictQuery", true);
+async function connectDB() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    console.error("❌ Missing MONGODB_URI in .env");
+    process.exit(1);
+  }
+  try {
+    await mongoose.connect(uri, { autoIndex: true, serverSelectionTimeoutMS: 10000 });
+    console.log("✅ MongoDB connected");
+  } catch (err) {
+    console.error("❌ Error connecting to MongoDB:", err.message);
+    process.exit(1);
+  }
+}
+
+// --- ML CLIENT (for health ping) ---
+const ML_URL = process.env.ML_URL || "http://127.0.0.1:6001";
+const ML_ENDPOINT = process.env.ML_ENDPOINT || "/analyze";
 const ML_TIMEOUT_MS = Number(process.env.ML_TIMEOUT_MS || 5000);
-
-// In-memory store (swap for Mongo later)
-const entries = [];
-
-app.use(express.json());
-
-// ---------- Utils ----------
-function nowISO() { return new Date().toISOString(); }
-function toBool(x) { return x === 'true' || x === true; }
-
-// Axios instance for ML
 const ml = axios.create({
   baseURL: ML_URL,
   timeout: ML_TIMEOUT_MS,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { "Content-Type": "application/json", "Accept": "application/json" },
 });
 
-// ---------- Health ----------
-app.get('/api/health', async (_req, res) => {
+function nowISO() { return new Date().toISOString(); }
+
+// --- HEALTH ---
+app.get("/api/health", async (_req, res) => {
   try {
-    const { data } = await ml.get('/health').catch(() => ({ data: { ok: false } }));
-    res.json({ ok: true, service: 'api', time: nowISO(), ml: !!data?.ok });
+    const { data } = await ml.get("/health").catch(() => ({ data: { ok: false } }));
+    res.json({ ok: true, service: "api", time: nowISO(), ml: !!data?.ok, mlURL: ML_URL + ML_ENDPOINT });
   } catch {
-    res.json({ ok: true, service: 'api', time: nowISO(), ml: false });
+    res.json({ ok: true, service: "api", time: nowISO(), ml: false, mlURL: ML_URL + ML_ENDPOINT });
   }
 });
 
-// Basic data ping you already had
-app.get('/api/data', (_req, res) => {
-  res.json({ ok: true, service: 'api', time: nowISO() });
-});
+// --- ROUTES ---
+app.use("/api/entries", authMiddleware, entriesRouter);
 
-// ---------- Create ----------
-app.post('/api/entries', async (req, res) => {
-  try {
-    let { text } = req.body || {};
-    if (typeof text !== 'string') {
-      return res.status(400).json({ error: 'Text must be a string' });
-    }
-    text = text.trim();
-    if (!text) {
-      return res.status(400).json({ error: 'Text is required' });
-    }
-
-    // Call ML service
-    const { data } = await ml.post(ML_ENDPOINT, { text });
-
-    // Validate ML response minimally
-    const sentiment = typeof data?.sentiment === 'string' ? data.sentiment : 'unknown';
-    let confidence = Number(data?.confidence);
-    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) confidence = 0;
-
-    const doc = {
-      _id: Date.now().toString(),
-      text,
-      sentiment,
-      confidence,
-      createdAt: nowISO(),
-    };
-    entries.unshift(doc);
-    return res.status(201).json(doc);
-
-  } catch (err) {
-    const status = err?.response?.status || 503;
-    const detail = err?.response?.data?.error || err?.message || 'ml error';
-    console.error('ML analyse failed:', detail);
-    return res.status(status === 200 ? 503 : status).json({ error: 'ml service unavailable', detail });
-  }
-});
-
-// ---------- List (with simple pagination & filter) ----------
-app.get('/api/entries', (req, res) => {
-  const limit = Math.min(parseInt(req.query.limit || '20', 10), 100);
-  const offset = Math.max(parseInt(req.query.offset || '0', 10), 0);
-  const sentiment = (req.query.sentiment || '').trim().toLowerCase();
-
-  let list = entries;
-  if (sentiment) list = list.filter(e => (e.sentiment || '').toLowerCase() === sentiment);
-
-  const total = list.length;
-  const items = list.slice(offset, offset + limit);
-  res.json({ items, total, limit, offset });
-});
-
-// ---------- Delete one ----------
-app.delete('/api/entries/:id', (req, res) => {
-  const { id } = req.params;
-  const idx = entries.findIndex(e => e._id === id);
-  if (idx === -1) return res.status(404).json({ error: 'not found' });
-  const [removed] = entries.splice(idx, 1);
-  return res.json({ ok: true, deletedId: id, deleted: removed });
-});
-
-// ---------- Delete all (dev only; add guards later if needed) ----------
-app.delete('/api/entries', (_req, res) => {
-  entries.length = 0;
-  res.json({ ok: true, deletedAll: true });
-});
-
-// ---------- Start ----------
+// --- START ---
+const PORT = process.env.PORT || 5001;
+await connectDB();
 app.listen(PORT, () => {
-  console.log(`API running on http://localhost:${PORT}`);
-  console.log(`ML service expected at ${ML_URL}${ML_ENDPOINT}`);
+  console.log(`🚀 API running on http://localhost:${PORT}`);
+  console.log(`ℹ️  ML service expected at ${ML_URL}${ML_ENDPOINT}`);
 });
