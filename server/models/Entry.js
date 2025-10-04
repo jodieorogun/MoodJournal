@@ -14,7 +14,7 @@ const EntrySchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true, required: true },
     text: { type: String, required: true },
     tags: [{ type: String }],
-    sentiment: SentimentSchema,      // set after ML
+    sentiment: SentimentSchema,      
     isDraft: { type: Boolean, default: false }
   },
   { timestamps: true }

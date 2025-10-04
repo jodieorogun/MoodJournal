@@ -3,7 +3,6 @@ import EntryForm from './components/EntryForm.jsx';
 import EntryList from './components/EntryList.jsx';
 import './styles.css';
 
-// Base API (Vite) – falls back to same-origin if not set
 const API = import.meta?.env?.VITE_API_URL || '';
 
 async function toJSON(res) {

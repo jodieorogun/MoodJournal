@@ -1,4 +1,3 @@
-# app.py (Flask)
 import re, time, numpy as np
 from pathlib import Path
 from flask import Flask, request, jsonify
@@ -7,21 +6,21 @@ from joblib import load
 app = Flask(__name__)
 
 HERE = Path(__file__).resolve().parent
-PKG = load(HERE / "sentiment_model.joblib")   # adjust path if yours is in models/
+PKG = load(HERE / "sentiment_model.joblib")  
 PIPE = PKG["pipe"]
-LABEL_MAP = PKG["labelMap"]                   # <- use your exact key
+LABEL_MAP = PKG["labelMap"]                
 
 def clean(s: str) -> str:
     s = str(s).lower()
     s = s.replace("n't"," not").replace("'ve"," have").replace("'m"," am").replace("'re"," are")
-    s = re.sub(r"[^a-z0-9' ]+", " ", s)      # keep spaces!
+    s = re.sub(r"[^a-z0-9' ]+", " ", s) 
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
 def infer(text: str):
     t0 = time.time()
     x = [clean(text)]
-    proba = PIPE.predict_proba(x)[0]          # [p0, p1, p2]
+    proba = PIPE.predict_proba(x)[0]     
     idx = int(np.argmax(proba))
     label = LABEL_MAP[idx]
     conf = float(proba[idx])

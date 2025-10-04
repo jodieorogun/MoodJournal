@@ -1,20 +1,18 @@
-// server/routes/entries.js
 import express from "express";
 import axios from "axios";
 import Entry from "../models/Entry.js";
 
 const router = express.Router();
 
-// --- normalize external labels to our enum: "pos" | "neu" | "neg"
 function normalizeLabel(lbl) {
   const s = String(lbl || "").toLowerCase();
-  if (s.startsWith("pos")) return "pos";   // "pos", "positive"
-  if (s.startsWith("neg")) return "neg";   // "neg", "negative"
-  if (s.startsWith("neu")) return "neu";   // "neu", "neutral"
+  if (s.startsWith("pos")) return "pos";  
+  if (s.startsWith("neg")) return "neg";   
+  if (s.startsWith("neu")) return "neu";   
   return "neu";
 }
 
-// ML client (use same env as index.js)
+
 const ml = axios.create({
   baseURL: process.env.ML_URL || "http://127.0.0.1:6001",
   timeout: Number(process.env.ML_TIMEOUT_MS || 5000),
@@ -25,7 +23,7 @@ const ML_ENDPOINT = process.env.ML_ENDPOINT || "/analyze";
 async function analyzeSentiment(text) {
   try {
     const { data } = await ml.post(ML_ENDPOINT, { text });
-    return data; // can be { sentiment: "positive|neutral|negative" or "pos|neu|neg", confidence: 0..1, modelVersion? }
+    return data; 
   } catch (err) {
     const status = err.response?.status;
     const body = typeof err.response?.data === "string" ? err.response.data : JSON.stringify(err.response?.data);
@@ -33,7 +31,7 @@ async function analyzeSentiment(text) {
   }
 }
 
-// CREATE
+
 router.post("/", async (req, res) => {
   try {
     const userId = req.user._id;
@@ -58,7 +56,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-// LIST (newest first, simple search)
+
 router.get("/", async (req, res) => {
   try {
     const userId = req.user._id;
@@ -79,7 +77,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// UPDATE (re-run ML if text changed and not a draft)
 router.patch("/:id", async (req, res) => {
   try {
     const userId = req.user._id;
@@ -115,7 +112,6 @@ router.patch("/:id", async (req, res) => {
   }
 });
 
-// DELETE one
 router.delete("/:id", async (req, res) => {
   try {
     const userId = req.user._id;
@@ -129,7 +125,6 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// DELETE all (dev only)
 router.delete("/", async (req, res) => {
   try {
     const userId = req.user._id;

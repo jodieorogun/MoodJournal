@@ -1,4 +1,4 @@
-// server/index.js
+
 import express from "express";
 import cors from "cors";
 import axios from "axios";
@@ -6,20 +6,19 @@ import mongoose from "mongoose";
 import dotenv from "dotenv";
 import entriesRouter from "./routes/entries.js";
 
-dotenv.config(); // load .env BEFORE using process.env
+dotenv.config();
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || true, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 
-// --- DEV AUTH STUB (replace later) ---
+
 const DEV_USER_ID = new mongoose.Types.ObjectId();
 function authMiddleware(req, _res, next) {
   req.user = { _id: DEV_USER_ID };
   next();
 }
 
-// --- DB CONNECT ---
 mongoose.set("strictQuery", true);
 async function connectDB() {
   const uri = process.env.MONGODB_URI;
@@ -36,7 +35,6 @@ async function connectDB() {
   }
 }
 
-// --- ML CLIENT (for health ping) ---
 const ML_URL = process.env.ML_URL || "http://127.0.0.1:6001";
 const ML_ENDPOINT = process.env.ML_ENDPOINT || "/analyze";
 const ML_TIMEOUT_MS = Number(process.env.ML_TIMEOUT_MS || 5000);
@@ -48,7 +46,6 @@ const ml = axios.create({
 
 function nowISO() { return new Date().toISOString(); }
 
-// --- HEALTH ---
 app.get("/api/health", async (_req, res) => {
   try {
     const { data } = await ml.get("/health").catch(() => ({ data: { ok: false } }));
@@ -58,10 +55,8 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
-// --- ROUTES ---
 app.use("/api/entries", authMiddleware, entriesRouter);
 
-// --- START ---
 const PORT = process.env.PORT || 5001;
 await connectDB();
 app.listen(PORT, () => {

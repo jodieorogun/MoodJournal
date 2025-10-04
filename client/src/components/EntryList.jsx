@@ -4,19 +4,17 @@ export default function EntryList({ entries, onDelete }) {
     return <div style={{ opacity: 0.7, marginTop: 16 }}>No entries yet.</div>;
   }
 
-  // normalize sentiment into { label, score }
   function getSentiment(e) {
     const s = e?.sentiment;
     if (!s) return { label: "pending", score: undefined };
     if (typeof s === "string") {
-      // legacy shape: "positive" | "negative" | "neutral" | "pos" | "neg" | "neu"
       const t = s.toLowerCase();
       if (t.startsWith("pos")) return { label: "pos", score: e?.confidence };
       if (t.startsWith("neg")) return { label: "neg", score: e?.confidence };
       if (t.startsWith("neu")) return { label: "neu", score: e?.confidence };
       return { label: "pending", score: e?.confidence };
     }
-    // new shape: { label: "pos"|"neu"|"neg", score: 0..1 }
+
     return { label: s.label || "pending", score: s.score };
   }
 
@@ -24,7 +22,7 @@ export default function EntryList({ entries, onDelete }) {
     if (label === "pos" || label === "positive") return "#16a34a";
     if (label === "neg" || label === "negative") return "#dc2626";
     if (label === "neu" || label === "neutral") return "#475569";
-    return "#475569"; // pending/unknown
+    return "#475569"; 
   }
 
   function labelText(label) {
